@@ -12,16 +12,14 @@ function check_container() {
 
 # function to start new docker container
 function start_container() {
-  GPS_PPS_DEVICE="${GPS_PPS_DEVICE:-/dev/ptp0}"
-  if [ "${ENABLE_PTP:-false}" = true ]; then
-    echo "PTP requested..."
-    if [ -e "${GPS_PPS_DEVICE}" ]; then
-      echo "PTP device found: ${GPS_PPS_DEVICE}, passing through..."
-      DOCKER_OPTS="${DOCKER_OPTS} --device=${GPS_PPS_DEVICE}"
+  for DEVICE in "${GPS_PTP_DEVICE}" "${GPS_PPS_DEVICE}"; do
+    if [ -e "${DEVICE}" ]; then
+      echo "Clock device found: ${DEVICE}, passing through..."
+      DOCKER_OPTS="${DOCKER_OPTS} --device=${DEVICE}"
     else
-      echo "PTP device not found: ${GPS_PPS_DEVICE}"
+      echo "Clock device not found: ${DEVICE}"
     fi
-  fi
+  done
   if [ "${ENABLE_SYSCLK:-false}" = true ]; then
     echo "SYSCLK requested, adding SYS_TIME capability..."
     DOCKER_OPTS="${DOCKER_OPTS} --cap-add=SYS_TIME"
@@ -34,6 +32,7 @@ function start_container() {
               --env=NTP_SERVERS=${NTP_SERVERS}                     \
               --env=ENABLE_NTS=${ENABLE_NTS}                       \
               --env=ENABLE_SYSCLK=${ENABLE_SYSCLK}                 \
+              --env=GPS_PTP_DEVICE=${GPS_PTP_DEVICE}               \
               --env=GPS_PPS_DEVICE=${GPS_PPS_DEVICE}               \
               --env=NOCLIENTLOG=${NOCLIENTLOG}                     \
               --env=LOG_LEVEL=${LOG_LEVEL}                         \

@@ -119,21 +119,21 @@ done
 unset IFS
 
 # PTP configuration: if it has been passed through, it means we want to use it
-GPS_PPS_DEVICE="${GPS_PPS_DEVICE:-/dev/ptp0}"
-if [ -e "${GPS_PPS_DEVICE}" ]; then
-  echo "refclock PHC ${GPS_PPS_DEVICE} poll 3 dpoll -2 stratum 2" >> ${CHRONY_CONF_FILE}
+GPS_PTP_DEVICE="${GPS_PTP_DEVICE:-/dev/ptp0}"
+if [ -e "${GPS_PTP_DEVICE}" ]; then
+  echo "refclock PHC ${GPS_PTP_DEVICE} poll 3 dpoll -2 stratum 2" >> ${CHRONY_CONF_FILE}
 fi
 
-# GPS refclock(s) — gpsd publishes samples on NTP SHM segments:
-#   seg 0: NMEA / "second" identification (precision ~100ms)
-#   seg 1: PPS (precision ~100ns, only if the receiver wires PPS through
-#          and gpsd is configured to publish it)
+# PPS configuration: use a kernel PPS device when it has been passed through.
+GPS_PPS_DEVICE="${GPS_PPS_DEVICE:-/dev/pps0}"
+if [ -e "${GPS_PPS_DEVICE}" ]; then
+  echo "refclock PPS ${GPS_PPS_DEVICE} refid PPS lock GPS prefer" >> ${CHRONY_CONF_FILE}
+fi
+
+# GPS refclock — gpsd publishes NMEA samples on SHM segment 0.
 # GPS_REFCLOCK_OFFSET compensates for serial-link latency.
 GPS_REFCLOCK_OFFSET="${GPS_REFCLOCK_OFFSET:-0.0}"
 echo "refclock SHM 0 refid GPS offset ${GPS_REFCLOCK_OFFSET} precision 1e-1" >> ${CHRONY_CONF_FILE}
-if [ "${GPS_PPS:-false}" = true ]; then
-  echo "refclock SHM 1 refid PPS precision 1e-7 prefer" >> ${CHRONY_CONF_FILE}
-fi
 
 # final bits for the config file
 {

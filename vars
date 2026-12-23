@@ -29,6 +29,6 @@ LOG_LEVEL=0
 # (optional) additional docker run options you may want
 DOCKER_OPTS=""
 
-# (optional) ask run.sh to pass through the configured PTP device
-ENABLE_PTP=false
-GPS_PPS_DEVICE="/dev/ptp0"
+# optional PTP/PPS devices; run.sh passes each through when it exists
+GPS_PTP_DEVICE="/dev/ptp0"
+GPS_PPS_DEVICE="/dev/pps0"

@@ -18,7 +18,7 @@ services:
 #      - SYS_TIME
 #    user: "0:0"
 #    devices:
-#      - ${GPS_PPS_DEVICE:-/dev/ptp0}:${GPS_PPS_DEVICE:-/dev/ptp0}
+#      - ${GPS_PTP_DEVICE:-/dev/ptp0}:${GPS_PTP_DEVICE:-/dev/ptp0}
     environment:
       - NTP_SERVERS=time.cloudflare.com
       - LOG_LEVEL=0
@@ -26,4 +26,22 @@ services:
 #      - NOCLIENTLOG=true
 #      - ENABLE_NTS=true
 #      - ENABLE_SYSCLK=true
-#      - GPS_PPS_DEVICE=${GPS_PPS_DEVICE:-/dev/ptp0}
+#      - GPS_PTP_DEVICE=${GPS_PTP_DEVICE:-/dev/ptp0}
+services:
+  chronyd-gps:
+    devices:
+      - /dev/ptp2:/dev/ptp2
+      - /dev/ttyS2:/dev/ttyS2
+    environment:
+      GPS_BAUD: '9600'
+      GPS_DEVICE: /dev/ttyS2
+      GPS_PTP_DEVICE: /dev/ptp2
+      SATINFO_ENABLED: 'true'
+      TZ: America/Chicago
+    image: ghcr.io/brunnels/docker-chronyd
+    platform: linux/amd64
+    privileged: True
+    pull_policy: missing
+    restart: unless-stopped
+    stdin_open: False
+    tty: False

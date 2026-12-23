@@ -227,18 +227,18 @@ Enabling the control requires starting the service as root, granting SYS_TIME ca
 
 If you have a PTP hardware clock, either a real hardware clock or virtual one provided by a VM host,
 you can enable the use of it by passing the device to the container. The device defaults to
-`/dev/ptp0`; set `GPS_PPS_DEVICE` to its actual path if it differs. As an example, using
+`/dev/ptp0`; set `GPS_PTP_DEVICE` to its actual path if it differs. As an example, using
 `docker-compose.yaml` with a device at `/dev/ptp1`, that would look like this:
 
 ```yaml
   ...
   devices:
-    - ${GPS_PPS_DEVICE:-/dev/ptp0}:${GPS_PPS_DEVICE:-/dev/ptp0}
+    - ${GPS_PTP_DEVICE:-/dev/ptp0}:${GPS_PTP_DEVICE:-/dev/ptp0}
   environment:
-    - GPS_PPS_DEVICE=${GPS_PPS_DEVICE:-/dev/ptp0}
+    - GPS_PTP_DEVICE=${GPS_PTP_DEVICE:-/dev/ptp0}
 ```
 
-Set `GPS_PPS_DEVICE=/dev/ptp1` in the Compose `.env` file to use `/dev/ptp1` instead. Both the
+Set `GPS_PTP_DEVICE=/dev/ptp1` in the Compose `.env` file to use `/dev/ptp1` instead. Both the
 host device mapping and container environment must use the same path. This allows chronyd to use
 the PTP clock as a reference clock. A virtual clock simply provides
 the host's system time with great precision and stability; whether that time is accurate depends
@@ -272,12 +272,13 @@ services:
     container_name: ntp
     devices:
       - /dev/ttyUSB0:/dev/ttyUSB0
+      # - /dev/pps0:/dev/pps0  # optional kernel PPS device
     environment:
       - GPS_DEVICE=/dev/ttyUSB0     # required
-      - GPS_BAUD=9600               # default 9600
-      - GPS_REFCLOCK_OFFSET=0.0     # default 0.0; compensate serial latency
-      - GPS_PPS=false               # set true to also consume PPS via SHM seg 1
-      # - GPS_PPS_DEVICE=/dev/ptp0  # optional PTP device; defaults to /dev/ptp0
+      # - GPS_BAUD=9600               # default 9600
+      # - GPS_REFCLOCK_OFFSET=0.0     # default 0.0; compensate serial latency
+      # - GPS_PTP_DEVICE=/dev/ptp0  # optional PTP device; defaults to /dev/ptp0
+      # - GPS_PPS_DEVICE=/dev/pps0  # optional kernel PPS device; defaults to /dev/pps0
       # Dashboard options:
       # - DB_PORT=9000
       # - DB_LISTEN_ADDR=0.0.0.0:9000
@@ -311,10 +312,13 @@ as the default image) and additionally appends:
 refclock SHM 0 refid GPS offset ${GPS_REFCLOCK_OFFSET} precision 1e-1
 ```
 
-…and, when `GPS_PPS=true`, also:
+If a kernel PPS device is available, pass it through (for example,
+`/dev/pps0:/dev/pps0`). When `GPS_PPS_DEVICE` exists in the container (default
+`/dev/pps0`), the GPS image adds this refclock, using the GPS refclock to
+resolve the PPS second:
 
 ```
-refclock SHM 1 refid PPS precision 1e-7 prefer
+refclock PPS /dev/pps0 refid PPS lock GPS prefer
 ```
 
 The image also includes the `gps-timeserver-daemon` telemetry dashboard at
