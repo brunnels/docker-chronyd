@@ -12,13 +12,14 @@ function check_container() {
 
 # function to start new docker container
 function start_container() {
+  GPS_PPS_DEVICE="${GPS_PPS_DEVICE:-/dev/ptp0}"
   if [ "${ENABLE_PTP:-false}" = true ]; then
     echo "PTP requested..."
-    if [ -e /dev/ptp0 ]; then
-      echo "PTP device found: /dev/ptp0, passing through..."
-      DOCKER_OPTS="${DOCKER_OPTS} --device=/dev/ptp0"
+    if [ -e "${GPS_PPS_DEVICE}" ]; then
+      echo "PTP device found: ${GPS_PPS_DEVICE}, passing through..."
+      DOCKER_OPTS="${DOCKER_OPTS} --device=${GPS_PPS_DEVICE}"
     else
-      echo "PTP device not found: /dev/ptp0"
+      echo "PTP device not found: ${GPS_PPS_DEVICE}"
     fi
   fi
   if [ "${ENABLE_SYSCLK:-false}" = true ]; then
@@ -33,6 +34,7 @@ function start_container() {
               --env=NTP_SERVERS=${NTP_SERVERS}                     \
               --env=ENABLE_NTS=${ENABLE_NTS}                       \
               --env=ENABLE_SYSCLK=${ENABLE_SYSCLK}                 \
+              --env=GPS_PPS_DEVICE=${GPS_PPS_DEVICE}               \
               --env=NOCLIENTLOG=${NOCLIENTLOG}                     \
               --env=LOG_LEVEL=${LOG_LEVEL}                         \
               --read-only=true                                     \

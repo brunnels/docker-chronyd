@@ -18,7 +18,7 @@ services:
 #      - SYS_TIME
 #    user: "0:0"
 #    devices:
-#      - /dev/ptp0:/dev/ptp0
+#      - ${GPS_PPS_DEVICE:-/dev/ptp0}:${GPS_PPS_DEVICE:-/dev/ptp0}
     environment:
       - NTP_SERVERS=time.cloudflare.com
       - LOG_LEVEL=0
@@ -26,3 +26,4 @@ services:
 #      - NOCLIENTLOG=true
 #      - ENABLE_NTS=true
 #      - ENABLE_SYSCLK=true
+#      - GPS_PPS_DEVICE=${GPS_PPS_DEVICE:-/dev/ptp0}

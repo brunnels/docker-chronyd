@@ -1,0 +1,12 @@
+#!/bin/sh
+# The daemon serves static assets relative to its working directory.
+if [ -n "${DB_PORT:-}" ]; then
+  PORT="${DB_PORT}"
+  export PORT
+fi
+if [ -n "${DB_LISTEN_ADDR:-}" ]; then
+  LISTEN_ADDR="${DB_LISTEN_ADDR}"
+  export LISTEN_ADDR
+fi
+cd /app
+exec /usr/local/bin/gps-timeserver-daemon

@@ -225,17 +225,22 @@ Enabling the control requires starting the service as root, granting SYS_TIME ca
 
 ## Enable the use of a PTP clock
 
-If you have a `/dev/ptp0`, either a real hardware clock or virtual one provided by a VM host
-you can enable the use of it by passing the device to the container. As an example,
-using `docker-compose.yaml`, that would look like this:
+If you have a PTP hardware clock, either a real hardware clock or virtual one provided by a VM host,
+you can enable the use of it by passing the device to the container. The device defaults to
+`/dev/ptp0`; set `GPS_PPS_DEVICE` to its actual path if it differs. As an example, using
+`docker-compose.yaml` with a device at `/dev/ptp1`, that would look like this:
 
 ```yaml
   ...
   devices:
-    - /dev/ptp0:/dev/ptp0
+    - ${GPS_PPS_DEVICE:-/dev/ptp0}:${GPS_PPS_DEVICE:-/dev/ptp0}
+  environment:
+    - GPS_PPS_DEVICE=${GPS_PPS_DEVICE:-/dev/ptp0}
 ```
 
-This will allow chronyd to use the PTP clock as a reference clock. A virtual clock simply provides
+Set `GPS_PPS_DEVICE=/dev/ptp1` in the Compose `.env` file to use `/dev/ptp1` instead. Both the
+host device mapping and container environment must use the same path. This allows chronyd to use
+the PTP clock as a reference clock. A virtual clock simply provides
 the host's system time with great precision and stability; whether that time is accurate depends
 on the host provider. In our experience, some VPS vendors give pretty good time (off by
 milliseconds), while others are off by seconds.
@@ -272,6 +277,13 @@ services:
       - GPS_BAUD=9600               # default 9600
       - GPS_REFCLOCK_OFFSET=0.0     # default 0.0; compensate serial latency
       - GPS_PPS=false               # set true to also consume PPS via SHM seg 1
+      # - GPS_PPS_DEVICE=/dev/ptp0  # optional PTP device; defaults to /dev/ptp0
+      # Dashboard options:
+      # - DB_PORT=9000
+      # - DB_LISTEN_ADDR=0.0.0.0:9000
+      # - SATINFO_ENABLED=true
+      # - SATINFO_INTERVAL_HOURS=168
+      # - SATINFO_URL=<YUMA almanac URL>
     sysctls:
       # gpsd 3.26 unconditionally binds an IPv6 listening socket; Docker
       # disables IPv6 on container loopback by default, so without this
@@ -280,6 +292,7 @@ services:
       net.ipv6.conf.lo.disable_ipv6: "0"
     ports:
       - 123:123/udp
+      - 9000:9000/tcp             # GPS telemetry dashboard
     group_add:
       - dialout                     # so the chrony user can read the serial device
     restart: always
@@ -304,18 +317,49 @@ refclock SHM 0 refid GPS offset ${GPS_REFCLOCK_OFFSET} precision 1e-1
 refclock SHM 1 refid PPS precision 1e-7 prefer
 ```
 
-`s6-svscan` then takes over as PID 1 and supervises:
+The image also includes the `gps-timeserver-daemon` telemetry dashboard at
+`http://<host>:9000/`. It is a read-only consumer: once per second it reads
+GPS data from the local `gpsd` JSON socket and chrony status via `chronyc`,
+then serves a live clock, GPS/chrony statistics, a satellite sky view, and a
+GNSS constellation globe. It does not access the GPS device directly or
+change timekeeping. The dashboard and its data endpoints are:
+
+| URL | Content |
+| --- | --- |
+| `/` | Live dashboard |
+| `/data` | Server-Sent Events feed with GPS and chrony telemetry, updated once per second |
+| `/satinfo` | Optional NAVCEN GPS almanac and satellite health data |
+
+The dashboard listens on `0.0.0.0:9000` by default. Map port 9000 from the
+container as in the Compose example above. These environment variables
+configure the dashboard:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DB_PORT` | Unset (`9000` in the daemon) | Sets the dashboard HTTP port; translated to the daemon's `PORT` variable. Ignored when `DB_LISTEN_ADDR` is set. |
+| `DB_LISTEN_ADDR` | Unset | Full bind address, such as `0.0.0.0:9000`; translated to the daemon's `LISTEN_ADDR` variable and overrides `DB_PORT`. |
+| `SATINFO_ENABLED` | Off | Set to `1`, `true`, `yes`, or `on` to enable the optional NAVCEN almanac fetcher. When off, the daemon makes no outbound requests. |
+| `SATINFO_INTERVAL_HOURS` | `168` | Hours between almanac refreshes when satellite health is enabled. |
+| `SATINFO_URL` | NAVCEN YUMA almanac | Override the almanac source URL. |
+
+The dashboard service translates `DB_PORT` and `DB_LISTEN_ADDR` to the
+`PORT` and `LISTEN_ADDR` variables expected by the daemon. If you change the
+dashboard's container port with either setting, update the Compose port
+mapping to match. `s6-svscan` takes over as PID 1 and supervises:
 
  * `chronyd`: same arguments as the default image (driven by `LOG_LEVEL`,
    `ENABLE_SYSCLK`, etc.)
  * `gpsd`: `gpsd -N -F /run/chrony/gpsd.sock -s ${GPS_BAUD} ${GPS_DEVICE}`
+ * `gps-timeserver-daemon`: serves the dashboard and live telemetry on port 9000
 
 ### Healthcheck
 
-The healthcheck verifies **both** services:
+The healthcheck verifies chronyd is responding and **both** supervised services are up:
 
 ```
-chronyc -n tracking && [ "$(s6-svstat -u /run/chrony/services/gpsd)" = "true" ]
+chronyc -n tracking &&
+  [ "$(s6-svstat -u /run/chrony/services/gpsd)" = "true" ] &&
+  [ "$(s6-svstat -u /run/chrony/services/gps-timeserver-daemon)" = "true" ]
 ```
 
 If `gpsd` dies persistently (e.g. the GPS is unplugged), `s6` keeps
