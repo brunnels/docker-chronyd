@@ -312,13 +312,16 @@ as the default image) and additionally appends:
 refclock SHM 0 refid GPS offset ${GPS_REFCLOCK_OFFSET} precision 1e-1
 ```
 
+The SHM source is marked `noselect` if a PPS device is available, so it provides the GPS time needed to
+resolve PPS samples without being selected as a clock source. 
+
 If a kernel PPS device is available, pass it through (for example,
 `/dev/pps0:/dev/pps0`). When `GPS_PPS_DEVICE` exists in the container (default
 `/dev/pps0`), the GPS image adds this refclock, using the GPS refclock to
 resolve the PPS second:
 
 ```
-refclock PPS /dev/pps0 refid PPS lock GPS prefer
+refclock PPS /dev/pps0 refid PPS lock GPS prefer precision 1e-9
 ```
 
 The image also includes the `gps-timeserver-daemon` telemetry dashboard at
@@ -353,7 +356,7 @@ mapping to match. `s6-svscan` takes over as PID 1 and supervises:
 
  * `chronyd`: same arguments as the default image (driven by `LOG_LEVEL`,
    `ENABLE_SYSCLK`, etc.)
- * `gpsd`: `gpsd -N -F /run/chrony/gpsd.sock -s ${GPS_BAUD} ${GPS_DEVICE}`
+ * `gpsd`: `gpsd -N -n -F /run/chrony/gpsd.sock -s ${GPS_BAUD} ${GPS_DEVICE}`
  * `gps-timeserver-daemon`: serves the dashboard and live telemetry on port 9000
 
 ### Healthcheck
