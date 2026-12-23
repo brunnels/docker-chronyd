@@ -108,9 +108,10 @@ for N in $NTP_SERVERS; do
   fi
 done
 
-# PTP0 configuration: if it has been passed through, it means we want to use it
-if [ -e /dev/ptp0 ]; then
-  echo "refclock PHC /dev/ptp0 poll 3 dpoll -2 stratum 2" >> ${CHRONY_CONF_FILE}
+# PTP configuration: if it has been passed through, it means we want to use it
+GPS_PTP_DEVICE="${GPS_PTP_DEVICE:-/dev/ptp0}"
+if [ -e "${GPS_PTP_DEVICE}" ]; then
+  echo "refclock PHC ${GPS_PTP_DEVICE} poll 3 dpoll -2 stratum 2" >> ${CHRONY_CONF_FILE}
 fi
 
 # final bits for the config file

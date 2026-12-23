@@ -4,7 +4,7 @@
 # of these to be appropriate for your environment.
 #
 
-IMAGE_NAME="simonrupf/chronyd"
+IMAGE_NAME="ghcr.io/brunnels/docker-chronyd"
 CONTAINER_NAME="ntp"
 
 # (optional) define ntp server(s) to use
@@ -29,5 +29,6 @@ LOG_LEVEL=0
 # (optional) additional docker run options you may want
 DOCKER_OPTS=""
 
-# (optional) ask run.sh to pass /dev/ptp0
-RENABLE_PTP=false
+# optional PTP/PPS devices; run.sh passes each through when it exists
+GPS_PTP_DEVICE="/dev/ptp0"
+GPS_PPS_DEVICE="/dev/pps0"

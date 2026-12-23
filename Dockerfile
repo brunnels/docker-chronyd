@@ -3,9 +3,7 @@ FROM alpine:3.25
 ARG BUILD_DATE
 
 # first, a bit about this container
-LABEL org.opencontainers.image.created="${BUILD_DATE}" \
-      org.opencontainers.image.authors="Simon Rupf <simon@rupf.net>" \
-      org.opencontainers.image.documentation=https://github.com/simonrupf/docker-chronyd
+LABEL org.opencontainers.image.created="${BUILD_DATE}"
 
 # default configuration
 ENV NTP_DIRECTIVES="ratelimit\nrtcsync"
